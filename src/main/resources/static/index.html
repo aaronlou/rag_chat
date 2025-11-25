@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【山河图】Multi-Agent Q&A System</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>🤖 【山河图】Multi-Agent Q&A System</h1>
+            <p class="subtitle">Powered by Spring AI Alibaba & Redis Vector Store</p>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Sidebar Navigation -->
+            <nav class="sidebar">
+                <button class="nav-btn active" data-tab="chat">💬 Chat</button>
+                <button class="nav-btn" data-tab="files">📁 File Upload</button>
+                <button class="nav-btn" data-tab="knowledge">📚 Knowledge Base</button>
+                <button class="nav-btn" data-tab="tools">🔧 Tools</button>
+            </nav>
+
+            <!-- Content Area -->
+            <div class="content-area">
+
+                <!-- Chat Tab -->
+                <div id="chat-tab" class="tab-content active">
+                    <div class="chat-container">
+                        <div class="chat-messages" id="chatMessages">
+                            <div class="system-message">
+                                👋 Welcome! Ask me anything or upload documents to the knowledge base.
+                            </div>
+                        </div>
+                        <div class="chat-input-container">
+                            <input type="text" id="chatInput" placeholder="Type your message..." />
+                            <button id="sendBtn">Send</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- File Upload Tab -->
+                <div id="files-tab" class="tab-content">
+                    <div class="section">
+                        <h2>📄 PDF Upload</h2>
+                        <div class="upload-area">
+                            <input type="file" id="pdfFile" accept=".pdf" multiple />
+                            <div class="upload-options">
+                                <label>
+                                    OCR Mode:
+                                    <select id="pdfOcrMode">
+                                        <option value="auto">Auto</option>
+                                        <option value="force">Force OCR</option>
+                                        <option value="disable">Disable OCR</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    Language:
+                                    <select id="pdfLanguage">
+                                        <option value="eng">English</option>
+                                        <option value="chi_sim">Chinese (Simplified)</option>
+                                        <option value="eng+chi_sim">English + Chinese</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <button id="uploadPdfBtn" class="btn-primary">Add PDF to List</button>
+                        </div>
+                        <div id="pdfResult" class="result-area"></div>
+                        <div id="pdfUploadedList" class="uploaded-list"></div>
+                    </div>
+
+                    <div class="section">
+                        <h2>📊 Excel Upload</h2>
+                        <div class="upload-area">
+                            <input type="file" id="excelFile" accept=".xlsx,.xls" multiple />
+                            <div class="upload-options">
+                                <label>
+                                    Sheet:
+                                    <input type="text" id="excelSheet" placeholder="All sheets (leave empty)" />
+                                </label>
+                                <label>
+                                    Max Rows:
+                                    <input type="number" id="excelMaxRows" placeholder="All rows" />
+                                </label>
+                            </div>
+                            <button id="uploadExcelBtn" class="btn-primary">Add Excel to List</button>
+                        </div>
+                        <div id="excelResult" class="result-area"></div>
+                        <div id="excelUploadedList" class="uploaded-list"></div>
+                    </div>
+                </div>
+
+                <!-- Knowledge Base Tab -->
+                <div id="knowledge-tab" class="tab-content">
+                    <div class="section">
+                        <h2>📚 Add Document</h2>
+                        <div class="form-group">
+                            <label>Document ID:</label>
+                            <input type="text" id="docId" placeholder="my-document-001" />
+                        </div>
+                        <div class="form-group">
+                            <label>Content:</label>
+                            <textarea id="docContent" rows="6" placeholder="Enter document content..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Metadata (JSON):</label>
+                            <textarea id="docMetadata" rows="3"
+                                placeholder='{"source": "manual", "category": "general"}'></textarea>
+                        </div>
+                        <button id="addDocBtn" class="btn-primary">Add to Knowledge Base</button>
+                        <div id="docResult" class="result-area"></div>
+                    </div>
+
+                    <div class="section">
+                        <h2>🔍 Search Knowledge Base</h2>
+                        <div class="form-group">
+                            <input type="text" id="searchQuery" placeholder="Search query..." />
+                            <label>
+                                Top K:
+                                <input type="number" id="searchTopK" value="5" min="1" max="20" />
+                            </label>
+                        </div>
+                        <button id="searchBtn" class="btn-primary">Search</button>
+                        <div id="searchResult" class="result-area"></div>
+                    </div>
+                </div>
+
+                <!-- Tools Tab -->
+                <div id="tools-tab" class="tab-content">
+                    <div class="section">
+                        <h2>🔧 Test Tools</h2>
+
+                        <div class="tool-test">
+                            <h3>🧮 Calculator</h3>
+                            <input type="text" id="calcExpression" placeholder="25 * 34 + 100" />
+                            <button onclick="testCalculator()">Calculate</button>
+                            <div id="calcResult" class="result-area"></div>
+                        </div>
+
+                        <div class="tool-test">
+                            <h3>📅 DateTime</h3>
+                            <input type="text" id="dateFormat" placeholder="yyyy-MM-dd HH:mm:ss" />
+                            <button onclick="testDateTime()">Get DateTime</button>
+                            <div id="dateResult" class="result-area"></div>
+                        </div>
+
+                        <div class="tool-test">
+                            <h3>📄 Parse PDF (Direct)</h3>
+                            <input type="text" id="pdfPath" placeholder="/path/to/file.pdf" />
+                            <button onclick="testPdfParser()">Parse PDF</button>
+                            <div id="pdfTestResult" class="result-area"></div>
+                        </div>
+
+                        <div class="tool-test">
+                            <h3>📊 Parse Excel (Direct)</h3>
+                            <input type="text" id="excelPath" placeholder="/path/to/file.xlsx" />
+                            <button onclick="testExcelParser()">Parse Excel</button>
+                            <div id="excelTestResult" class="result-area"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p>Multi-Agent System | Spring Boot 3.3.5 | Java 21 | Redis Stack | DashScope AI</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

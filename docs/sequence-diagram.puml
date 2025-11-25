@@ -1,0 +1,267 @@
+@startuml Multi-Agent Q&A System Sequence Diagram
+!theme plain
+skinparam responseMessageBelowArrow true
+skinparam sequenceMessageAlign center
+
+title Multi-Agent Q&A System - Complete Workflow
+
+actor User
+participant "Frontend\n(app.js)" as Frontend
+participant "ChatController" as Controller
+participant "AgentService" as Service
+participant "OrchestratorAgent" as Orchestrator
+participant "AgentExecutor" as Executor
+participant "RouterAgent" as Router
+participant "DashScopeChatModel\n(LLM)" as LLM
+participant "KnowledgeAgent" as Knowledge
+participant "KnowledgeService" as KnowledgeService
+participant "EmbeddingService" as Embedding
+participant "VectorStore\n(Qdrant/Redis)" as VectorStore
+participant "ToolAgent" as Tool
+participant "ToolRegistry" as ToolRegistry
+participant "ToolExecutor" as ToolExecutor
+participant "PythonExecutor\n(External Script)" as Python
+participant "AnswerAgent" as Answer
+
+== User Query Processing ==
+
+User -> Frontend: Enter query: "Calculate 25 * 34"
+activate Frontend
+Frontend -> Controller: POST /api/chat/send\n{query: "Calculate 25 * 34"}
+activate Controller
+
+Controller -> Service: chat(ChatRequest)
+activate Service
+
+Service -> Service: Generate conversationId\nif not provided
+Service -> Service: Build AgentContext\n- conversationId\n- userQuery\n- currentStep: "initial"
+
+Service -> Orchestrator: execute(context)
+activate Orchestrator
+
+== Step 1: Routing Phase ==
+
+Orchestrator -> Executor: execute(routerAgent, context)
+activate Executor
+
+Executor -> Router: execute(context)
+activate Router
+
+Router -> Router: Extract userQuery\nfrom context
+
+Router -> LLM: call(Prompt)\nSystemMessage: Router prompt\nUserMessage: "Calculate 25 * 34"
+activate LLM
+LLM --> Router: ChatResponse:\n"tool-agent,answer-agent"
+deactivate LLM
+
+Router -> Router: Parse routing decision\nSplit by comma
+
+Router -> Router: Store in context:\n- agent_chain: [tool-agent, answer-agent]\n- current_agent_index: 0
+
+Router --> Executor: AgentResult:\n- success: true\n- data: [tool-agent, answer-agent]\n- nextAgent: "tool-agent"
+deactivate Router
+
+Executor --> Orchestrator: Routing result with agent chain
+deactivate Executor
+
+== Step 2: Agent Execution Chain ==
+
+Orchestrator -> Orchestrator: Get agentChain from result:\n["tool-agent", "answer-agent"]
+
+loop For each agent in chain
+
+    alt Agent: tool-agent
+        
+        Orchestrator -> Executor: execute(toolAgent, context)
+        activate Executor
+        
+        Executor -> Tool: execute(context)
+        activate Tool
+        
+        Tool -> Tool: Get available tools from registry
+        Tool -> ToolRegistry: getAllTools()
+        activate ToolRegistry
+        ToolRegistry --> Tool: List<Tool>: [calculator, datetime, pdf_parser, ...]
+        deactivate ToolRegistry
+        
+        Tool -> Tool: Build tool descriptions for LLM
+        
+        Tool -> LLM: call(Prompt)\nSystemMessage: Tool selection prompt + tool list\nUserMessage: "Calculate 25 * 34"
+        activate LLM
+        LLM --> Tool: ChatResponse:\n"TOOL: calculator\nPARAMS: {\"expression\": \"25 * 34\"}"
+        deactivate LLM
+        
+        Tool -> Tool: Parse decision:\n- extractToolName() → "calculator"\n- extractParams() → {"expression": "25 * 34"}
+        
+        Tool -> ToolExecutor: execute("calculator", params)
+        activate ToolExecutor
+        
+        ToolExecutor -> ToolRegistry: getTool("calculator")
+        activate ToolRegistry
+        ToolRegistry --> ToolExecutor: CalculatorTool instance
+        deactivate ToolRegistry
+        
+        ToolExecutor -> ToolExecutor: Validate parameters
+        
+        ToolExecutor -> ToolExecutor: tool.execute(params)
+        note right: CalculatorTool evaluates expression
+        
+        ToolExecutor --> Tool: ToolResult:\n- success: true\n- data: 850\n- executionTimeMs: 5
+        deactivate ToolExecutor
+        
+        Tool -> Tool: Store in context:\n- tool_results: "Tool calculator executed successfully. Result: 850"\n- used_tools: ["calculator"]
+        
+        Tool --> Executor: AgentResult:\n- success: true\n- data: ToolResult
+        deactivate Tool
+        
+        Executor --> Orchestrator: Tool agent completed
+        deactivate Executor
+        
+    else Agent: knowledge-agent (alternative flow)
+        
+        Orchestrator -> Executor: execute(knowledgeAgent, context)
+        activate Executor
+        
+        Executor -> Knowledge: execute(context)
+        activate Knowledge
+        
+        Knowledge -> KnowledgeService: search(userQuery, topK=5)
+        activate KnowledgeService
+        
+        KnowledgeService -> Embedding: embed(query)
+        activate Embedding
+        Embedding --> KnowledgeService: float[] queryEmbedding
+        deactivate Embedding
+        
+        KnowledgeService -> VectorStore: search(queryEmbedding, topK=5)
+        activate VectorStore
+        VectorStore --> KnowledgeService: List<VectorSearchResult>
+        deactivate VectorStore
+        
+        KnowledgeService --> Knowledge: Search results
+        deactivate KnowledgeService
+        
+        Knowledge -> Knowledge: Format results\nExtract sources
+        
+        Knowledge -> Knowledge: Store in context:\n- knowledge_results: formatted text\n- sources: [source1, source2, ...]
+        
+        Knowledge --> Executor: AgentResult:\n- success: true\n- data: List<VectorSearchResult>
+        deactivate Knowledge
+        
+        Executor --> Orchestrator: Knowledge agent completed
+        deactivate Executor
+        
+    end
+    
+    == Step 3: Answer Generation ==
+    
+    alt Agent: answer-agent
+        
+        Orchestrator -> Executor: execute(answerAgent, context)
+        activate Executor
+        
+        Executor -> Answer: execute(context)
+        activate Answer
+        
+        Answer -> Answer: Gather context from previous agents
+        note right
+          - User query
+          - knowledge_results
+          - tool_results
+          - conversation_history
+        end note
+        
+        Answer -> Answer: Build full context string
+        
+        Answer -> LLM: call(Prompt)\nSystemMessage: Answer generation prompt\nUserMessage: Full context
+        activate LLM
+        LLM --> Answer: ChatResponse:\n"The result of 25 * 34 is 850."
+        deactivate LLM
+        
+        Answer -> Answer: Store in context:\n- final_answer: "The result of 25 * 34 is 850."
+        
+        Answer --> Executor: AgentResult:\n- success: true\n- data: "The result of 25 * 34 is 850."
+        deactivate Answer
+        
+        Executor --> Orchestrator: Answer agent completed
+        deactivate Executor
+        
+    end
+
+end
+
+== Response Building ==
+
+Orchestrator -> Orchestrator: Get final_answer from context
+Orchestrator --> Service: AgentResult:\n- success: true\n- data: "The result of 25 * 34 is 850."
+deactivate Orchestrator
+
+Service -> Service: Build ChatResponse
+note right
+  - conversationId
+  - message
+  - involvedAgents
+  - usedTools
+  - sources
+  - executionTimeMs
+end note
+
+Service --> Controller: ChatResponse
+deactivate Service
+
+Controller --> Frontend: HTTP 200 OK\nChatResponse JSON
+deactivate Controller
+
+Frontend -> Frontend: Display response in chat
+Frontend -> Frontend: Show metadata:\n- Agents used: tool-agent, answer-agent\n- Time: 1500ms
+
+Frontend --> User: Show answer: "The result of 25 * 34 is 850."
+deactivate Frontend
+
+== Alternative Flow: PDF Upload & Index ==
+
+User -> Frontend: Select PDF file
+activate Frontend
+Frontend -> Frontend: Click "Add PDF to List"\nFile added with status: PENDING
+
+User -> Frontend: Click "Parse" button
+Frontend -> Controller: POST /api/pdf/upload-and-index\nMultipartFile + params
+activate Controller
+
+Controller -> Controller: Save to temp directory
+Controller -> Python: Execute pdf_parser.py\nwith file path
+activate Python
+Python --> Controller: JSON result:\n{success: true, text: "...", page_count: 10}
+deactivate Python
+
+Controller -> Controller: Delete temp file
+
+Controller -> KnowledgeService: addDocument(docId, text, metadata)
+activate KnowledgeService
+
+KnowledgeService -> KnowledgeService: Chunk text into segments
+note right: Using TextChunker
+
+KnowledgeService -> Embedding: embedBatch(chunks)
+activate Embedding
+Embedding --> KnowledgeService: List<float[]> embeddings
+deactivate Embedding
+
+loop For each chunk
+    KnowledgeService -> VectorStore: store(chunkId, embedding, metadata)
+    activate VectorStore
+    VectorStore --> KnowledgeService: Stored
+    deactivate VectorStore
+end
+
+KnowledgeService --> Controller: Document added
+deactivate KnowledgeService
+
+Controller --> Frontend: HTTP 200 OK\n{success: true, documentId: "...", textLength: 5000}
+deactivate Controller
+
+Frontend -> Frontend: Update file status: SUCCESS
+Frontend --> User: Show success badge
+deactivate Frontend
+
+@enduml

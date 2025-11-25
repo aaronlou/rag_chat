@@ -1,0 +1,20 @@
+# PDF parsing
+pdfplumber>=0.10.3
+PyPDF2>=3.0.1
+pdf2image>=1.16.3
+pytesseract>=0.3.10
+Pillow>=10.1.0
+
+# OCR engines
+# Using PaddlePaddle for Python 3.10 (better Chinese OCR, 3-5x faster than Tesseract)
+paddlepaddle>=2.6.0
+paddleocr>=2.7.0
+
+# Excel parsing
+pandas>=2.2.0
+openpyxl>=3.1.2
+xlrd>=2.0.1
+
+
+
+

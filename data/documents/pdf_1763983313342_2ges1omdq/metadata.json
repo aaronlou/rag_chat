@@ -1,0 +1,13 @@
+{
+  "file_size_mb" : 0.8695192337036133,
+  "vectorized" : false,
+  "size" : 911757,
+  "source" : "信用贷款占比率与不良率的关系分析.pdf",
+  "method_used" : "text_extraction_pdfplumber",
+  "type" : "pdf",
+  "document_id" : "pdf_1763983313342_2ges1omdq",
+  "text_length" : 17776,
+  "page_count" : 11,
+  "content_length" : 17776,
+  "stored_at" : "2025-11-24T19:21:56.035658"
+}

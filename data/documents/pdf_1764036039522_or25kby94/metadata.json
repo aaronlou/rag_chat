@@ -1,0 +1,13 @@
+{
+  "file_size_mb" : 1.025385856628418,
+  "vectorized" : false,
+  "size" : 1075195,
+  "source" : "商业银行信用评级方法与模型.pdf",
+  "method_used" : "text_extraction_pdfplumber",
+  "type" : "pdf",
+  "document_id" : "pdf_1764036039522_or25kby94",
+  "text_length" : 15574,
+  "page_count" : 22,
+  "content_length" : 15574,
+  "stored_at" : "2025-11-25T10:00:41.615926"
+}

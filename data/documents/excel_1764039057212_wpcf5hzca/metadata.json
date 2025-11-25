@@ -1,0 +1,16 @@
+{
+  "total_rows" : 7,
+  "source" : "test_overview_list.xlsx",
+  "type" : "excel",
+  "document_id" : "excel_1764039057212_wpcf5hzca",
+  "stored_at" : "2025-11-25T10:50:58.897386",
+  "file_size_mb" : 0.009675025939941406,
+  "sheet_count" : 1,
+  "vectorized" : true,
+  "size" : 10145,
+  "output_format" : "text",
+  "method_used" : "pandas",
+  "sheet_names" : [ "Sheet1" ],
+  "content_length" : 425,
+  "vectorized_at" : "2025-11-25T10:51:00.690241"
+}
